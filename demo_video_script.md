@@ -7,10 +7,15 @@
 ## Préparation (hors caméra)
 
 ```bash
-ollama serve                 # ou lancer l'app Ollama
-python scripts/build_index.py
+# Backend LLM : Gemini (config.yaml → backend: gemini)
+# La clé est dans la variable d'environnement GEMINI_API_KEY
+# (setx GEMINI_API_KEY AIza... — redémarrer le terminal après)
+python scripts/build_index.py --rebuild
 streamlit run app.py
 ```
+
+> Si Ollama est préféré (100 % local) : `backend: ollama` dans
+> config.yaml et `ollama serve` au lieu de la clé API.
 
 ## Déroulé
 
@@ -39,7 +44,9 @@ python -m pytest tests/ -q
 
 > « Découpage par section Markdown en passages de 800 caractères maximum,
 > chacun préfixé du titre du document et porteur de toutes les métadonnées.
-> Embeddings avec multilingual-e5-base, index FAISS. »
+> Embeddings avec multilingual-e5-base en local, index FAISS, et
+> génération par Gemini (API gratuite) — le tout configurable dans
+> config.yaml avec Ollama en alternative locale. »
 
 Montrer `rag/chunker.py`, `rag/embeddings.py`, puis :
 
@@ -81,7 +88,8 @@ colonne par colonne. Citer les chiffres réels du rapport.
 
 ## Fallback si un bug survient pendant le tournage
 
-- Si Ollama ne répond pas : `ollama serve` dans un terminal.
-- Si la réponse tarde : le modèle 3B sur CPU met ~10-30 s par question ;
-  annoncer « le modèle réfléchit » pendant l'attente.
+- Si l'API Gemini ne répond pas (quota, réseau) : `backend: ollama` dans
+  config.yaml + `ollama serve` (modèle qwen2.5:3b déjà installé), ou
+  réessayer — le client gère déjà les 429/503 avec retry.
+- Si la réponse tarde : compter ~5-20 s par question avec Gemini.
 - Avoir `results/eval_results.csv` déjà généré en secours pour la partie 5.
