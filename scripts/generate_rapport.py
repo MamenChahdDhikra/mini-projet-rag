@@ -70,8 +70,9 @@ def main():
     doc.add_heading("Mini-projet RAG — Assistant documentaire « Université X »",
                     0)
     p(doc, "Rapport technique — version finale, chiffres issus d'une "
-          "exécution réelle sur la machine de développement "
-          "(CPU Intel i5-11400H, 8 Go RAM, sans GPU).")
+          "exécution réelle (embeddings et index sur la machine de "
+          "développement CPU Intel i5-11400H, 8 Go RAM, sans GPU ; "
+          "génération par API Gemini).")
     p(doc, "Chahd Dhikra Mamen — M2 Systèmes Informatiques Intelligents, "
           "USTHB.")
 
@@ -112,8 +113,9 @@ def main():
         "Index : FAISS IndexFlatIP — le produit scalaire de vecteurs "
         "normalisés est la similarité cosinus. L'index est persisté sur "
         "disque (vectorstore/faiss_index).",
-        "Génération : Ollama + qwen2.5:3b (version 7b possible via "
-        "config.yaml), température 0, top_k = 5 passages injectés dans le "
+        "Génération : Google Gemini gemini-3.5-flash-lite via l'API AI "
+        "Studio (backend interchangeable dans config.yaml : ollama, groq "
+        "ou gemini), température 0, top_k = 5 passages injectés dans le "
         "prompt avec titre de document, section et score.",
     ]:
         p(doc, "• " + txt)
@@ -126,9 +128,14 @@ def main():
         "C++ Build Tools, la compilation a échoué. FAISS (explicitement "
         "autorisé par l'énoncé) fournit des wheels binaires et un index "
         f"FlatIP suffisant pour {n_passages} passages.",
-        "qwen2.5:3b plutôt que 7b : machine limitée à 8 Go de RAM sans GPU "
-        "dédié ; le modèle 3b (1,9 Go) laisse de la marge. Le nom du modèle "
-        "est modifiable dans config.yaml.",
+        "LLM cloud plutôt que local : la machine (8 Go RAM, sans GPU) "
+        "exécute déjà embeddings et index en local ; confier la "
+        "génération à une API gratuite (Gemini, plan AI Studio) donne un "
+        "modèle bien plus grand, plus rapide (~5-20 s/question) et plus "
+        "précis, sans installation. rag/llm.py expose trois backends "
+        "(OllamaLLM, GroqLLM, GeminiLLM) derrière make_llm(cfg) : "
+        "Ollama + qwen2.5:3b reste utilisable hors-ligne via "
+        "config.yaml.",
         "Double barrière de refus : seuil de similarité cosinus (0,80, "
         "calibré empiriquement) ET consigne stricte au LLM. Le seuil seul "
         "ne suffit pas : les scores E5 des questions hors sujet atteignent "
@@ -162,17 +169,22 @@ def main():
     p(doc, f"Décision répondre/refuser correcte : {s['refus']}/{s['n']}")
     p(doc, f"Questions hors sujet refusées : {s['hs_refused']}/"
           f"{s['refus_total']} ({s['rag_refused']} refus au total).")
-    p(doc, "Alternative testée : qwen3:4b (génération plus récente, avec "
-          "raisonnement « thinking »). Lors d'un run de comparaison "
-          "antérieur, sur trois questions difficiles (Q10, Q15, E06), il "
-          "a répondu correctement là où qwen2.5:3b refusait ou se "
-          "trompait. En revanche, sur cette machine "
-          "(CPU i5-11400H, 8 Go RAM), chaque question prend 3 à 4 minutes "
-          "à cause du raisonnement interne : l'évaluation complète des 22 "
-          "questions aurait duré plusieurs heures et la démo Streamlit "
-          "serait inutilisable. qwen2.5:3b reste donc le modèle retenu ; "
-          "qwen3:4b reste disponible via config.yaml sur une machine plus "
-          "puissante.")
+    if old_stats:
+        p(doc, f"Comparaison avec le run initial local (Ollama + "
+              f"qwen2.5:3b, version antérieure du pipeline à 49 "
+              f"passages, conservée dans "
+              f"results/eval_results_qwen25_3b.csv) : RAG "
+              f"{old_stats['rag_exact']}/{old_stats['n']}, LLM seul "
+              f"{old_stats['llm_exact']}/{old_stats['n']}, source "
+              f"{old_stats['src_ok']}/{old_stats['src_total']}.")
+    p(doc, "Alternatives testées en local via Ollama : qwen3:4b "
+          "(génération plus récente, avec raisonnement « thinking ») "
+          "répondait correctement sur trois questions difficiles lors "
+          "d'un run de comparaison, mais chaque question prend 3 à 4 "
+          "minutes sur cette machine (CPU i5-11400H, 8 Go RAM) à cause "
+          "du raisonnement interne : trop lent pour la démo. Le backend "
+          "cloud retenu est donc Gemini ; qwen3:4b reste disponible "
+          "via config.yaml sur une machine plus puissante.")
     p(doc, "Remarque méthodologique : l'exactitude est mesurée par couverture "
           "lexicale — fraction des mots (normalisés) de la réponse attendue "
           "retrouvés dans la réponse générée, seuil 0,6 — adaptée à des "
@@ -248,8 +260,10 @@ def main():
         f"Corpus très petit ({n_passages} passages) : la similarité cosinus E5 reste "
         "proche entre pertinent et hors sujet ; sur un corpus plus large, "
         "le seuil devrait être recalibré.",
-        "Le LLM 3b sur CPU est lent (~10-60 s par question) et peut "
-        "paraphraser ; la métrique d'exactitude est approximative.",
+        "Le backend Gemini dépend d'une API externe et de son quota "
+        "gratuit (429 observés sous forte charge, gérés par retry) ; "
+        "Ollama reste le fallback 100 % local. La métrique "
+        "d'exactitude est approximative.",
         "La gestion des contradictions repose sur une consigne de prompt ; "
         "un modèle plus grand serait plus fiable pour arbitrer DOC-010.",
         "Pas de reranking ni de fenêtre de contexte glissante : les "

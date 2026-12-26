@@ -3,6 +3,7 @@ Le backend et le modèle sont configurables dans config.yaml.
 Température fixée à 0 pour des réponses déterministes."""
 import os
 import re
+import time
 
 import httpx
 import ollama
@@ -140,6 +141,15 @@ class GroqLLM:
         return _clean(self._chat([{"role": "user", "content": prompt}]))
 
 
+class _RetryableHTTP(Exception):
+    """Erreur HTTP temporaire (429/5xx) justifiant une nouvelle tentative."""
+
+    def __init__(self, status, resp):
+        super().__init__(f"HTTP {status}")
+        self.status = status
+        self.response = resp
+
+
 class GeminiLLM:
     """Backend Google Gemini via l'endpoint compatible OpenAI
     (pas de SDK supplémentaire : httpx suffit).
@@ -151,7 +161,7 @@ class GeminiLLM:
     ENDPOINT = ("https://generativelanguage.googleapis.com"
                 "/v1beta/openai/chat/completions")
 
-    def __init__(self, model="gemini-2.5-flash", api_key=None,
+    def __init__(self, model="gemini-3.5-flash-lite", api_key=None,
                  temperature=0.0):
         key = api_key or os.environ.get("GEMINI_API_KEY")
         if not key:
@@ -165,19 +175,36 @@ class GeminiLLM:
         self.temperature = temperature
         self.api_key = key
 
+    RETRYABLE = (429, 500, 502, 503, 504)
+
     def _chat(self, messages):
-        resp = httpx.post(
-            self.ENDPOINT,
-            headers={"Authorization": f"Bearer {self.api_key}"},
-            json={
-                "model": self.model,
-                "messages": messages,
-                "temperature": self.temperature,
-            },
-            timeout=120,
-        )
-        resp.raise_for_status()
-        return resp.json()["choices"][0]["message"]["content"]
+        # La connexion vers Google peut être momentanément coupée
+        # (WinError 10054) et l'API renvoie parfois 429/503 (quota ou
+        # surcharge du plan gratuit) : on réessaie avec backoff long.
+        import random
+        last_exc = None
+        for attempt in range(10):
+            try:
+                resp = httpx.post(
+                    self.ENDPOINT,
+                    headers={"Authorization": f"Bearer {self.api_key}"},
+                    json={
+                        "model": self.model,
+                        "messages": messages,
+                        "temperature": self.temperature,
+                    },
+                    timeout=120,
+                )
+                if resp.status_code in self.RETRYABLE:
+                    raise _RetryableHTTP(resp.status_code, resp)
+                resp.raise_for_status()
+                return resp.json()["choices"][0]["message"]["content"]
+            except (httpx.ConnectError, httpx.ReadTimeout,
+                    httpx.ConnectTimeout, _RetryableHTTP) as e:
+                last_exc = e
+                delay = min(60, 5 * (attempt + 1)) + random.uniform(0, 3)
+                time.sleep(delay)
+        raise last_exc
 
     def chat(self, user_prompt, system=SYSTEM_PROMPT):
         """Envoie un prompt et retourne le texte de la réponse."""
@@ -207,7 +234,7 @@ def make_llm(cfg):
                        temperature=temperature)
     if backend == "gemini":
         return GeminiLLM(model=cfg.get("gemini_model",
-                                      "gemini-2.5-flash"),
+                                      "gemini-3.5-flash-lite"),
                          api_key=cfg.get("api_key"),
                          temperature=temperature)
     if backend != "ollama":

@@ -30,13 +30,14 @@ config.yaml             tous les réglages (modèle LLM, seuils, chemins)
 ### Prérequis
 
 - Python 3.11+ (testé avec 3.13)
-- Un backend LLM au choix (config.yaml → `llm.backend`) :
-  - `ollama` (défaut) : [Ollama](https://ollama.com) installé **et lancé**
-    (icône dans la barre d'état ou `ollama serve`)
+- Un backend LLM au choix (config.yaml → `llm.backend`, `gemini` par
+  défaut dans le dépôt) :
   - `gemini` : clé API gratuite sur https://aistudio.google.com/
     (variable `GEMINI_API_KEY`)
   - `groq` : clé API gratuite sur https://console.groq.com/
     (variable `GROQ_API_KEY`)
+  - `ollama` : [Ollama](https://ollama.com) installé **et lancé**
+    (icône dans la barre d'état ou `ollama serve`) — 100 % local
 - ~4 Go d'espace disque (modèle e5-base ~1 Go + LLM ~2 Go + index)
 
 ### Étapes (Windows et Linux identiques)
@@ -63,7 +64,7 @@ ollama serve                  # Windows : l'app Ollama le fait automatiquement
 #      Windows : setx GEMINI_API_KEY AIza...   (puis rouvrir le terminal)
 #      Linux   : export GEMINI_API_KEY=AIza...
 #   3. Dans config.yaml : backend: gemini et choisir gemini_model
-#      (gemini-2.5-flash par défaut, gemini-2.5-pro possible)
+#      (gemini-3.5-flash par défaut, gemini-3.5-flash-lite possible)
 
 # Option C — Groq (cloud, rapide, modèles plus gros) :
 #   1. Créer une clé sur https://console.groq.com/
@@ -87,7 +88,8 @@ python -m pytest tests/ -q    # 8 tests
 # Application web
 streamlit run app.py          # http://localhost:8501
 
-# Évaluation complète (LLM seul vs RAG, ~20-40 min sur CPU)
+# Évaluation complète (LLM seul vs RAG)
+# ~5-10 min avec un backend cloud (gemini/groq), ~20-40 min sur CPU avec Ollama
 python scripts/evaluate.py    # -> results/eval_results.csv
 
 # Régénérer le rapport après l'évaluation
