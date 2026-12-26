@@ -14,10 +14,25 @@ Règles strictes :
 3. En cas de documents contradictoires, privilégie la note de service la
    plus récente (par exemple DOC-010) et n'applique l'exception qu'au cas
    précis qu'elle décrit, sans la généraliser.
-4. Réponds en français, de façon concise et factuelle.
-5. Ne cite pas les sources dans ta réponse : elles sont affichées
+4. Si la question utilise un nom ou un terme différent de celui du corpus,
+   réponds avec le nom du corpus et signale la différence.
+5. Réponds en français, de façon concise et factuelle.
+6. Ne cite pas les sources dans ta réponse : elles sont affichées
    séparément par l'application.
 """
+
+
+# System prompt de « rattrapage » : utilisé une seule fois quand le LLM
+# refuse à tort une question dont la similarité est élevée. Persona
+# « extracteur de faits » moins encline au refus.
+EXTRACTOR_SYSTEM_PROMPT = (
+    "Tu es un assistant factuel. On te donne des extraits de documents "
+    "officiels et une question. Réponds en une ou deux phrases en "
+    "français, en commençant par « Oui » ou « Non » si la question est "
+    "une question oui/non. Appuie-toi uniquement sur le contexte. "
+    "Si le sujet est totalement absent du contexte, réponds exactement : "
+    "Information non disponible dans les documents fournis."
+)
 
 
 class OllamaLLM:

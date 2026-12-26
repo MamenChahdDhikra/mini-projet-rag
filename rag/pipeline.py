@@ -1,6 +1,7 @@
 """Pipeline RAG complet : récupération -> seuil de refus -> génération
 -> sources issues UNIQUEMENT des métadonnées des passages."""
-from .corpus import REFUSAL_MESSAGE
+from .corpus import REFUSAL_MESSAGE, is_refusal_message
+from .llm import EXTRACTOR_SYSTEM_PROMPT
 
 
 def _format_context(passages):
@@ -86,7 +87,17 @@ def answer_question(question, embedder, vectorstore, llm,
 
     # Couche 2 du refus : le LLM peut aussi refuser si le contexte ne
     # suffit pas (consigne stricte du system prompt).
-    refused = REFUSAL_MESSAGE.lower() in answer.lower()
+    refused = is_refusal_message(answer)
+
+    # Auto-correction : si le LLM refuse alors que la similarité est
+    # nettement au-dessus du seuil, on retente une fois avec un prompt
+    # « extracteur de faits » (le modèle 3b est parfois trop prudent avec
+    # le system prompt strict). Un second refus est définitif.
+    if refused and max_score >= similarity_threshold + 0.03:
+        retry_answer = llm.chat(prompt, system=EXTRACTOR_SYSTEM_PROMPT)
+        if not is_refusal_message(retry_answer):
+            answer = retry_answer
+            refused = False
 
     return {
         "answer": answer,

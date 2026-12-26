@@ -10,6 +10,14 @@ import yaml
 REFUSAL_MESSAGE = "Information non disponible dans les documents fournis."
 
 
+def is_refusal_message(answer):
+    """True si la réponse EST le refus (message quasi exact), pas si elle
+    contient la phrase au milieu d'une réponse plus longue."""
+    a = " ".join((answer or "").split()).strip().lower()
+    r = REFUSAL_MESSAGE.lower()
+    return a == r or (a.startswith(r) and len(a) <= len(r) + 30)
+
+
 def load_config(path="config.yaml"):
     with open(path, encoding="utf-8") as f:
         return yaml.safe_load(f)

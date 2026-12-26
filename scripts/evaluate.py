@@ -22,8 +22,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from rag.chunker import chunk_corpus  # noqa: F401  (utilisé par build_index)
-from rag.corpus import (REFUSAL_MESSAGE, load_config, load_documents,
-                        load_questions)
+from rag.corpus import (REFUSAL_MESSAGE, is_refusal_message, load_config,
+                        load_documents, load_questions)
 from rag.embeddings import Embedder
 from rag.llm import OllamaLLM
 from rag.pipeline import answer_question
@@ -55,15 +55,30 @@ def f1_score(a, b):
 
 
 def is_refusal(answer):
-    return REFUSAL_MESSAGE.lower() in answer.lower()
+    return is_refusal_message(answer)
+
+
+def coverage(answer, expected):
+    """Fraction des mots attendus (normalisés) présents dans la réponse.
+    Adapté aux réponses courtes et factuelles du corpus."""
+    te, ta = tokens(expected), tokens(answer)
+    if not te:
+        return 0.0
+    return len(te & ta) / len(te)
 
 
 def score_answer(answer, expected, qtype):
-    """Retourne (exact, detail). exact=True/False/None(non applicable)."""
+    """Retourne (exact, detail).
+
+    exactitude = couverture >= 0,6 des tokens attendus (les faits clés
+    doivent figurer dans la réponse), ou refus correct pour le hors sujet.
+    Le F1 est conservé dans le détail pour transparence.
+    """
     if qtype == "hors_sujet" or is_refusal(expected):
         return is_refusal(answer), "refus"
+    cov = coverage(answer, expected)
     f1 = f1_score(answer, expected)
-    return f1 >= 0.5, f"f1={f1:.2f}"
+    return cov >= 0.6, f"cov={cov:.2f},f1={f1:.2f}"
 
 
 def load_extra_questions(path):

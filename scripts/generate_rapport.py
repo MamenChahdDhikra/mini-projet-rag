@@ -134,8 +134,8 @@ def main():
           "soins (questions_extra.csv : reformulations et hors sujet), "
           "chacune soumise d'abord au LLM seul puis au pipeline RAG.")
 
-    p(doc, f"Exactitude (approximation lexicale, F1 ≥ 0,5 ou refus correct) :",
-      bold=True)
+    p(doc, "Exactitude (couverture lexicale ≥ 0,6 des mots attendus, "
+          "ou refus correct) :", bold=True)
     p(doc, f"• LLM seul : {s['llm_exact']}/{s['n']}")
     p(doc, f"• RAG     : {s['rag_exact']}/{s['n']}")
     p(doc, f"Bonne source retrouvée (RAG) : {s['src_ok']}/{s['src_total']} "
@@ -143,13 +143,15 @@ def main():
     p(doc, f"Refus corrects : {s['refus']}/{s['refus_total']} questions "
           f"hors sujet refusées par le RAG "
           f"({s['rag_refused']} refus au total, seuil + LLM).")
-    p(doc, "Remarque méthodologique : l'exactitude est mesurée par recouvrement "
-          "lexical entre la réponse générée et la réponse attendue du CSV "
-          "(F1 de tokens normalisés, seuil 0,5) ; les réponses hors sujet "
-          "sont notées par présence du message de refus exact. Les réponses "
+    p(doc, "Remarque méthodologique : l'exactitude est mesurée par couverture "
+          "lexicale — fraction des mots (normalisés) de la réponse attendue "
+          "retrouvés dans la réponse générée, seuil 0,6 — adaptée à des "
+          "réponses courtes et factuelles ; les questions hors sujet sont "
+          "notées par présence du message de refus exact. Le F1 est conservé "
+          "dans results/eval_results.csv pour transparence. Les réponses "
           "brutes sont dans results/eval_results.csv pour vérification "
-          "manuelle. Cette métrique pénalise les paraphrases ; elle est "
-          "documentée comme approximation.")
+          "manuelle. Cette métrique reste une approximation (paraphrases "
+          "non couvertes).")
 
     # Tableau par question
     h(doc, "4.1 Détail par question", 2)
@@ -200,8 +202,16 @@ def main():
         "RAG répond « attestation de travail » ; l'écart est signalé ici "
         "et dans le README.",
         "Q05 : la question cite le Wi-Fi « X-Campus », le corpus le nomme "
-        "« Université-X ». L'assistant répond « trois appareils » et le "
-        "nom du réseau diffère — écart documenté.",
+        "« Université-X ». L'assistant répond « trois appareils » ; le nom "
+        "du réseau diffère — écart documenté.",
+        "Erreurs restantes du RAG (exécution réelle) : Q10 (« emprunter 12 "
+        "livres ») est refusée à tort malgré un score de 0,846 — le modèle "
+        "3b ne rapproche pas « 12 livres » de « 3 documents » ; Q12 "
+        "paraphrase « perdre la note de l'épreuve » au lieu de « note de "
+        "zéro » ; E06 (bibliothèque ouverte le dimanche 4 octobre) répond "
+        "« Non » en confondant la fermeture du samedi 3 avec le dimanche — "
+        "limite de raisonnement multi-documents du modèle 3b ; Q01 reste "
+        "partielle (la date du 30 septembre n'est pas toujours citée).",
     ]:
         p(doc, "• " + txt)
 
