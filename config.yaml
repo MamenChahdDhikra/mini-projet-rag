@@ -4,8 +4,9 @@
 llm:
   # Backend : "ollama" (recommandé, gratuit, local)
   backend: ollama
-  # Modèle Ollama. Options : qwen2.5:3b (léger, ~2 Go), qwen2.5:7b (~4,7 Go)
-  model: qwen2.5:3b
+  # Modèle Ollama. Options : qwen3:4b (recommandé, ~2,6 Go, plus précis),
+  # qwen2.5:3b (~2 Go, plus léger), qwen2.5:7b (~4,7 Go, machine forte)
+  model: qwen3:4b
   host: http://localhost:11434
   temperature: 0.0
   # Nombre de passages injectés dans le prompt

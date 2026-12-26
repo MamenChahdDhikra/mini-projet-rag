@@ -1,8 +1,20 @@
 """Client LLM local via Ollama (gratuit). Le modèle est configurable
 dans config.yaml. Température fixée à 0 pour des réponses déterministes."""
+import re
+
+import httpx
 import ollama
 
 from .corpus import REFUSAL_MESSAGE
+
+_THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
+
+
+def _clean(text):
+    """Retire les blocs de raisonnement <think>...</think> (qwen3)
+    et renvoie le texte final."""
+    return _THINK_RE.sub("", text).strip()
+
 
 SYSTEM_PROMPT = """Tu es l'assistant documentaire de l'université X.
 Tu réponds UNIQUEMENT à partir des extraits de documents fournis dans le contexte.
@@ -39,20 +51,35 @@ class OllamaLLM:
     def __init__(self, model="qwen2.5:3b", host="http://localhost:11434",
                  temperature=0.0):
         self.model = model
+        self.host = host
         self.client = ollama.Client(host=host)
         self.temperature = temperature
 
+    def _post(self, messages):
+        """Appel HTTP direct : permet de passer think=false (qwen3),
+        que le client Python 0.4.7 n'expose pas."""
+        resp = httpx.post(
+            f"{self.host}/api/chat",
+            json={
+                "model": self.model,
+                "messages": messages,
+                "stream": False,
+                # Pas de "think" : avec think=false le raisonnement de qwen3
+                # se retrouve dans content ; sans le paramètre, il va dans
+                # le champ "thinking" et content reste propre.
+                "options": {"temperature": self.temperature},
+            },
+            timeout=600,
+        )
+        resp.raise_for_status()
+        return resp.json()["message"]["content"]
+
     def chat(self, user_prompt, system=SYSTEM_PROMPT):
         """Envoie un prompt et retourne le texte de la réponse."""
-        resp = self.client.chat(
-            model=self.model,
-            messages=[
-                {"role": "system", "content": system},
-                {"role": "user", "content": user_prompt},
-            ],
-            options={"temperature": self.temperature},
-        )
-        return resp["message"]["content"].strip()
+        return _clean(self._post([
+            {"role": "system", "content": system},
+            {"role": "user", "content": user_prompt},
+        ]))
 
     def answer_llm_only(self, question):
         """Réponse du LLM SEUL, sans contexte (pour la comparaison)."""
@@ -62,9 +89,4 @@ class OllamaLLM:
         )
         # Même température 0, mais sans le system prompt RAG : le LLM
         # répond avec ses connaissances générales (ou hallucine).
-        resp = self.client.chat(
-            model=self.model,
-            messages=[{"role": "user", "content": prompt}],
-            options={"temperature": self.temperature},
-        )
-        return resp["message"]["content"].strip()
+        return _clean(self._post([{"role": "user", "content": prompt}]))

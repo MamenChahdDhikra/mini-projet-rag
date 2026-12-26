@@ -15,7 +15,7 @@ corpus/ (markdown UTF-16 + CSV UTF-8)
    ├─ rag/chunker.py     découpage par section Markdown, passages ≤ 800 car.
    ├─ rag/embeddings.py  intfloat/multilingual-e5-base (préfixes query:/passage:)
    ├─ rag/vectorstore.py index FAISS (IndexFlatIP = similarité cosinus)
-   ├─ rag/llm.py         Ollama, qwen2.5:3b, température 0
+   ├─ rag/llm.py         Ollama, qwen3:4b (configurable), température 0
    └─ rag/pipeline.py    RAG + double refus (seuil similarité + consigne LLM)
 app.py                  interface Streamlit
 scripts/build_index.py  construction de l'index
@@ -46,7 +46,9 @@ python -m venv .venv
 pip install -r requirements.txt
 
 # 2. Modèle de langage local (gratuit)
-ollama pull qwen2.5:3b        # ~2 Go ; possible : qwen2.5:7b si machine plus forte
+ollama pull qwen3:4b           # ~2,6 Go, recommandé (meilleur score mesuré)
+# alternatives : ollama pull qwen2.5:3b  (plus léger)
+#                ollama pull qwen2.5:7b  (si machine plus forte)
 
 # 3. Lancer le serveur Ollama (si pas déjà fait)
 ollama serve                  # Windows : l'app Ollama le fait automatiquement
@@ -99,6 +101,6 @@ une source par réponse).
 
 ## Configuration
 
-Tout est dans `config.yaml` : modèle Ollama (`qwen2.5:3b` par défaut,
-`qwen2.5:7b` possible), température (0), top_k, seuil de similarité,
+Tout est dans `config.yaml` : modèle Ollama (`qwen3:4b` par défaut,
+`qwen2.5:3b` ou `qwen2.5:7b` possibles), température (0), top_k, seuil de similarité,
 chemins du corpus et de l'index.

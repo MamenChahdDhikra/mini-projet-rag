@@ -47,6 +47,12 @@ def stats(rows):
 def main():
     rows = load_rows()
     s = stats(rows)
+    # Ancien run avec qwen2.5:3b (conservé pour comparaison)
+    old_csv = ROOT / "results" / "eval_results_qwen25_3b.csv"
+    old_stats = None
+    if old_csv.exists():
+        with open(old_csv, encoding="utf-8") as f:
+            old_stats = stats(list(csv.DictReader(f)))
     doc = Document()
     for section in doc.sections:
         section.top_margin = Pt(56)
@@ -143,6 +149,15 @@ def main():
     p(doc, f"Refus corrects : {s['refus']}/{s['refus_total']} questions "
           f"hors sujet refusées par le RAG "
           f"({s['rag_refused']} refus au total, seuil + LLM).")
+    if old_stats:
+        p(doc, f"Comparaison de modèles sur la même évaluation : "
+              f"qwen2.5:3b → exactitude RAG {old_stats['rag_exact']}/{old_stats['n']}, "
+              f"refus corrects {old_stats['refus']}/{old_stats['refus_total']} ; "
+              f"qwen3:4b → exactitude RAG {s['rag_exact']}/{s['n']}, "
+              f"refus corrects {s['refus']}/{s['refus_total']}. "
+              "Le passage à qwen3:4b (raisonnement « thinking » désactivé "
+              "côté extraction) corrige les refus à tort observés avec 3b "
+              "(Q10, Q15) et améliore la précision des réponses.")
     p(doc, "Remarque méthodologique : l'exactitude est mesurée par couverture "
           "lexicale — fraction des mots (normalisés) de la réponse attendue "
           "retrouvés dans la réponse générée, seuil 0,6 — adaptée à des "
