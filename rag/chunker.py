@@ -80,6 +80,10 @@ def chunk_document(doc, max_chars=MAX_CHARS):
             # Retire le titre # du corps
             body = re.sub(r"^#\s+.+$", "", part, count=1, flags=re.M).strip()
 
+        # Ignore l'introduction qui ne contient que « Version x — date »
+        if section == "(introduction)" and re.fullmatch(r"Version\s[^\n]*", body):
+            continue
+
         for piece in _split_long(body, max_chars):
             # Préfixe le titre du document dans chaque passage (exigence)
             passage_text = f"[{titre}] {piece}"

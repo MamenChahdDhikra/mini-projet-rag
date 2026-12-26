@@ -1,5 +1,8 @@
 """Pipeline RAG complet : récupération -> seuil de refus -> génération
 -> sources issues UNIQUEMENT des métadonnées des passages."""
+import re
+import unicodedata
+
 from .corpus import REFUSAL_MESSAGE, is_refusal_message
 from .llm import EXTRACTOR_SYSTEM_PROMPT
 
@@ -18,6 +21,45 @@ def _format_context(passages):
             f"{p['texte']}"
         )
     return "\n\n".join(blocks)
+
+
+_STOPWORDS = set("""le la les un une des du de d l au aux et ou en dans sur pour par
+avec sans que qui quoi est sont sera etre a ce cet cette ces il elle ils on je
+j mon ma mes si ne n pas plus peut peux puis oui non y t se s c qu quel quelle
+quels quelles universite etudiant etudiants""".split())
+
+
+def _keywords(text):
+    """Mots significatifs (sans accents, tronqués à 6 lettres) et nombres."""
+    text = unicodedata.normalize("NFKD", text.lower())
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    return {w[:6] for w in re.findall(r"\w+", text) if w not in _STOPWORDS}
+
+
+def _used_passages(question, answer, passages, max_sources=3):
+    """Garde les passages qui appuient la réponse (recouvrement lexical).
+
+    On choisit d'abord le passage qui couvre le plus de mots de la réponse,
+    puis on en ajoute seulement s'ils apportent au moins 2 nouveaux mots.
+    C'est une heuristique : elle ne prouve pas ce que le LLM a lu.
+    """
+    if not passages:
+        return []
+    target = _keywords(answer)
+    asked = _keywords(question)
+    remaining = list(passages)
+    covered, used = set(), []
+    while remaining and len(used) < max_sources:
+        def gain(item):
+            words = _keywords(item[0]["texte"])
+            return (len((words & target) - covered), len(words & asked), item[1])
+        best = max(remaining, key=gain)
+        if used and gain(best)[0] < 2:
+            break
+        used.append(best)
+        covered |= _keywords(best[0]["texte"]) & target
+        remaining.remove(best)
+    return used
 
 
 def _sources_from_passages(passages):
@@ -103,7 +145,8 @@ def answer_question(question, embedder, vectorstore, llm,
         "answer": answer,
         "refused": refused,
         "passages": results,
-        "sources": [] if refused else _sources_from_passages(results),
+        "sources": [] if refused else _sources_from_passages(
+            _used_passages(question, answer, results)),
         "consulted_docs": sorted({
             p["metadonnees"].get("fichier", "?") for p, _ in results
         }),

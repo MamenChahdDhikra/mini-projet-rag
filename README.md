@@ -15,7 +15,7 @@ corpus/ (markdown UTF-16 + CSV UTF-8)
    ├─ rag/chunker.py     découpage par section Markdown, passages ≤ 800 car.
    ├─ rag/embeddings.py  intfloat/multilingual-e5-base (préfixes query:/passage:)
    ├─ rag/vectorstore.py index FAISS (IndexFlatIP = similarité cosinus)
-   ├─ rag/llm.py         Ollama, qwen3:4b (configurable), température 0
+   ├─ rag/llm.py         Ollama, qwen2.5:3b (configurable), température 0
    └─ rag/pipeline.py    RAG + double refus (seuil similarité + consigne LLM)
 app.py                  interface Streamlit
 scripts/build_index.py  construction de l'index
@@ -29,7 +29,7 @@ config.yaml             tous les réglages (modèle LLM, seuils, chemins)
 
 ### Prérequis
 
-- Python 3.10+ (testé avec 3.13)
+- Python 3.11+ (testé avec 3.13)
 - [Ollama](https://ollama.com) installé **et lancé** (icône dans la barre
   d'état ou `ollama serve`)
 - ~4 Go d'espace disque (modèle e5-base ~1 Go + LLM ~2 Go + index)
@@ -38,23 +38,23 @@ config.yaml             tous les réglages (modèle LLM, seuils, chemins)
 
 ```bash
 # 1. Dépendances Python
-git clone <url-du-depot>   # ou dézipper le projet
-cd chahd-profile
+git clone https://github.com/MamenChahdDhikra/mini-projet-rag.git
+cd mini-projet-rag
 python -m venv .venv
 # Windows : .venv\Scripts\activate
 # Linux   : source .venv/bin/activate
 pip install -r requirements.txt
 
 # 2. Modèle de langage local (gratuit)
-ollama pull qwen3:4b           # ~2,6 Go, recommandé (meilleur score mesuré)
-# alternatives : ollama pull qwen2.5:3b  (plus léger)
+ollama pull qwen2.5:3b         # modèle par défaut (~2 Go)
+# alternatives : ollama pull qwen3:4b    (plus précis, très lent sur CPU)
 #                ollama pull qwen2.5:7b  (si machine plus forte)
 
 # 3. Lancer le serveur Ollama (si pas déjà fait)
 ollama serve                  # Windows : l'app Ollama le fait automatiquement
 
 # 4. Construire l'index vectoriel
-python scripts/build_index.py
+python scripts/build_index.py --rebuild
 #    (télécharge intfloat/multilingual-e5-base au premier lancement)
 
 # 5. Vérifier
@@ -69,6 +69,9 @@ streamlit run app.py          # http://localhost:8501
 
 # Évaluation complète (LLM seul vs RAG, ~20-40 min sur CPU)
 python scripts/evaluate.py    # -> results/eval_results.csv
+
+# Régénérer le rapport après l'évaluation
+python scripts/generate_rapport.py
 ```
 
 ## Fonctionnement du refus
@@ -101,6 +104,6 @@ une source par réponse).
 
 ## Configuration
 
-Tout est dans `config.yaml` : modèle Ollama (`qwen3:4b` par défaut,
-`qwen2.5:3b` ou `qwen2.5:7b` possibles), température (0), top_k, seuil de similarité,
+Tout est dans `config.yaml` : modèle Ollama (`qwen2.5:3b` par défaut,
+`qwen3:4b` ou `qwen2.5:7b` possibles), température (0), top_k, seuil de similarité,
 chemins du corpus et de l'index.

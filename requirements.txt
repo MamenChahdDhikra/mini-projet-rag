@@ -1,3 +1,4 @@
+# Python >= 3.11
 # Versions fixées (pip freeze du 2026-12-26)
 # Backend LLM : Ollama (installation séparée, voir README)
 faiss-cpu==1.13.0

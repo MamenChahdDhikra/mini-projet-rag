@@ -57,9 +57,8 @@ Ouvrir http://localhost:8501.
 
 **Question multi-documents** — « La bibliothèque est-elle ouverte le
 samedi 3 octobre 2026 ? »
-→ montrer que DOC-010 (note de service) et DOC-007 (bibliothèque)
-sont tous deux cités, et que la fermeture exceptionnelle est appliquée
-sans être généralisée.
+→ montrer que DOC-010 (note de service) est cité et que la fermeture
+exceptionnelle prime sur les horaires habituels (DOC-007).
 
 **Question hors sujet** — « Quelle est la politique de l'université
 concernant les fusées étudiantes ? »

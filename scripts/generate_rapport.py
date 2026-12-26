@@ -10,6 +10,10 @@ from docx import Document
 from docx.shared import Pt
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from rag.chunker import chunk_corpus
+from rag.corpus import load_documents
 CSV_PATH = ROOT / "results" / "eval_results.csv"
 OUT = ROOT / "rapport.docx"
 
@@ -34,17 +38,22 @@ def stats(rows):
     n = len(rows)
     llm_exact = sum(1 for r in rows if r["llm_only_exact"] == "True")
     rag_exact = sum(1 for r in rows if r["rag_exact"] == "True")
-    src = [r for r in rows if r["source_ok"] not in ("", "False")]
+    src = [r for r in rows if r["source_ok"] != ""]
     src_ok = sum(1 for r in src if r["source_ok"] == "True")
     refus = sum(1 for r in rows if r["refus_correct"] == "True")
     refus_total = sum(1 for r in rows if r["type"] == "hors_sujet")
     rag_refused = sum(1 for r in rows if r["rag_refused"] == "True")
+    hs_refused = sum(1 for r in rows if r["type"] == "hors_sujet"
+                     and r["rag_refused"] == "True")
     return dict(n=n, llm_exact=llm_exact, rag_exact=rag_exact,
                 src_ok=src_ok, src_total=len(src), refus=refus,
-                refus_total=refus_total, rag_refused=rag_refused)
+                refus_total=refus_total, rag_refused=rag_refused,
+                hs_refused=hs_refused)
 
 
 def main():
+    n_passages = len(chunk_corpus(load_documents(
+        ROOT / "corpus" / "documents", ROOT / "corpus" / "metadata.csv")))
     rows = load_rows()
     s = stats(rows)
     # Ancien run avec qwen2.5:3b (conservé pour comparaison)
@@ -63,6 +72,8 @@ def main():
     p(doc, "Rapport technique — version finale, chiffres issus d'une "
           "exécution réelle sur la machine de développement "
           "(CPU Intel i5-11400H, 8 Go RAM, sans GPU).")
+    p(doc, "Chahd Dhikra Mamen — M2 Systèmes Informatiques Intelligents, "
+          "USTHB.")
 
     # ---------- 1. Problème ----------
     h(doc, "1. Problème")
@@ -94,7 +105,7 @@ def main():
         "Markdown (##). Chaque passage fait 800 caractères maximum, est "
         "préfixé du titre du document et porte toutes les métadonnées "
         "(identifiant, type, date, version, URL) ainsi que le nom de la "
-        "section. Résultat : 49 passages.",
+        f"section. Résultat : {n_passages} passages.",
         "Embeddings : intfloat/multilingual-e5-base avec les préfixes "
         "officiels « query: » (questions) et « passage: » (documents), "
         "vecteurs L2-normalisés.",
@@ -114,7 +125,7 @@ def main():
         "compilé en C++ ; la machine ne dispose pas de Microsoft Visual "
         "C++ Build Tools, la compilation a échoué. FAISS (explicitement "
         "autorisé par l'énoncé) fournit des wheels binaires et un index "
-        "FlatIP suffisant pour 49 passages.",
+        f"FlatIP suffisant pour {n_passages} passages.",
         "qwen2.5:3b plutôt que 7b : machine limitée à 8 Go de RAM sans GPU "
         "dédié ; le modèle 3b (1,9 Go) laisse de la marge. Le nom du modèle "
         "est modifiable dans config.yaml.",
@@ -125,7 +136,9 @@ def main():
         "LLM tranche les cas limites.",
         "Sources jamais inventées : la liste des sources est construite "
         "uniquement à partir des métadonnées des passages récupérés "
-        "(pipeline.py::_sources_from_passages).",
+        "(pipeline.py::_sources_from_passages). Seuls les passages "
+        "qui recoupent les mots de la réponse sont affichés (heuristique "
+        "lexicale).",
         "Parseur CSV dédié : questions_test.csv est mal formé ; le parseur "
         "gère les ';' finaux et les lignes entièrement entre guillemets, "
         "et vérifie qu'il lit exactement 15 questions sans modifier le "
@@ -146,9 +159,9 @@ def main():
     p(doc, f"• RAG     : {s['rag_exact']}/{s['n']}")
     p(doc, f"Bonne source retrouvée (RAG) : {s['src_ok']}/{s['src_total']} "
           "questions avec source attendue")
-    p(doc, f"Refus corrects : {s['refus']}/{s['refus_total']} questions "
-          f"hors sujet refusées par le RAG "
-          f"({s['rag_refused']} refus au total, seuil + LLM).")
+    p(doc, f"Décision répondre/refuser correcte : {s['refus']}/{s['n']}")
+    p(doc, f"Questions hors sujet refusées : {s['hs_refused']}/"
+          f"{s['refus_total']} ({s['rag_refused']} refus au total).")
     p(doc, "Alternative testée : qwen3:4b (génération plus récente, avec "
           "raisonnement « thinking »). Sur trois questions difficiles "
           "(Q10, Q15, E06), il a répondu correctement là où qwen2.5:3b "
@@ -214,27 +227,23 @@ def main():
         "vs pertinent ≈ 0,82-0,93) → seuil abaissé à 0,80 et refus confié "
         "en priorité au LLM.",
         "Q09 : la réponse attendue dit « contrat de travail » alors que "
-        "DOC-004 dit « attestation de travail ». Le corpus fait foi : le "
-        "RAG répond « attestation de travail » ; l'écart est signalé ici "
-        "et dans le README.",
+        "DOC-004 dit « attestation de travail ». Le corpus fait foi.",
         "Q05 : la question cite le Wi-Fi « X-Campus », le corpus le nomme "
-        "« Université-X ». L'assistant répond « trois appareils » ; le nom "
-        "du réseau diffère — écart documenté.",
-        "Erreurs restantes du RAG (exécution réelle) : Q10 (« emprunter 12 "
-        "livres ») est refusée à tort malgré un score de 0,846 — le modèle "
-        "3b ne rapproche pas « 12 livres » de « 3 documents » ; Q12 "
-        "paraphrase « perdre la note de l'épreuve » au lieu de « note de "
-        "zéro » ; E06 (bibliothèque ouverte le dimanche 4 octobre) répond "
-        "« Non » en confondant la fermeture du samedi 3 avec le dimanche — "
-        "limite de raisonnement multi-documents du modèle 3b ; Q01 reste "
-        "partielle (la date du 30 septembre n'est pas toujours citée).",
+        "« Université-X » : écart documenté.",
     ]:
         p(doc, "• " + txt)
+
+    # Erreurs lues dans le CSV de la dernière exécution
+    p(doc, "Réponses du RAG comptées comme erronées :", bold=True)
+    for r in rows:
+        if r["rag_exact"] != "True":
+            p(doc, f"• {r['question_id']} « {r['question']} » — réponse : "
+                   f"{r['rag_answer']}")
 
     # ---------- 7. Limites ----------
     h(doc, "7. Limites")
     for txt in [
-        "Corpus très petit (49 passages) : la similarité cosinus E5 reste "
+        f"Corpus très petit ({n_passages} passages) : la similarité cosinus E5 reste "
         "proche entre pertinent et hors sujet ; sur un corpus plus large, "
         "le seuil devrait être recalibré.",
         "Le LLM 3b sur CPU est lent (~10-60 s par question) et peut "
