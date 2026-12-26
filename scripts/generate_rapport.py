@@ -163,9 +163,10 @@ def main():
     p(doc, f"Questions hors sujet refusées : {s['hs_refused']}/"
           f"{s['refus_total']} ({s['rag_refused']} refus au total).")
     p(doc, "Alternative testée : qwen3:4b (génération plus récente, avec "
-          "raisonnement « thinking »). Sur trois questions difficiles "
-          "(Q10, Q15, E06), il a répondu correctement là où qwen2.5:3b "
-          "refusait ou se trompait. En revanche, sur cette machine "
+          "raisonnement « thinking »). Lors d'un run de comparaison "
+          "antérieur, sur trois questions difficiles (Q10, Q15, E06), il "
+          "a répondu correctement là où qwen2.5:3b refusait ou se "
+          "trompait. En revanche, sur cette machine "
           "(CPU i5-11400H, 8 Go RAM), chaque question prend 3 à 4 minutes "
           "à cause du raisonnement interne : l'évaluation complète des 22 "
           "questions aurait duré plusieurs heures et la démo Streamlit "
@@ -210,9 +211,10 @@ def main():
           "les documents, respectent les exceptions datées et refusent hors "
           "sujet.")
     p(doc, "Sur les questions multi-documents (Q08 : fermeture exceptionnelle "
-          "de la bibliothèque), le RAG combine DOC-010 et DOC-007 ; le LLM "
-          "seul ne peut pas connaître la note de service 2026, document "
-          "fictif propre au corpus.")
+          "de la bibliothèque), le contexte récupéré combine DOC-010 et "
+          "DOC-007 et la source citée est DOC-010, la note de service qui "
+          "prime ; le LLM seul ne peut pas connaître ce document fictif "
+          "propre au corpus.")
 
     # ---------- 6. Erreurs observées ----------
     h(doc, "6. Erreurs et difficultés observées")
