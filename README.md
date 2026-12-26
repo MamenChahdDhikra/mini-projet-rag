@@ -15,7 +15,7 @@ corpus/ (markdown UTF-16 + CSV UTF-8)
    ├─ rag/chunker.py     découpage par section Markdown, passages ≤ 800 car.
    ├─ rag/embeddings.py  intfloat/multilingual-e5-base (préfixes query:/passage:)
    ├─ rag/vectorstore.py index FAISS (IndexFlatIP = similarité cosinus)
-   ├─ rag/llm.py         Ollama, qwen2.5:3b (configurable), température 0
+   ├─ rag/llm.py         LLM : Ollama (qwen2.5:3b) ou Groq (configurable), T=0
    └─ rag/pipeline.py    RAG + double refus (seuil similarité + consigne LLM)
 app.py                  interface Streamlit
 scripts/build_index.py  construction de l'index
@@ -30,8 +30,11 @@ config.yaml             tous les réglages (modèle LLM, seuils, chemins)
 ### Prérequis
 
 - Python 3.11+ (testé avec 3.13)
-- [Ollama](https://ollama.com) installé **et lancé** (icône dans la barre
-  d'état ou `ollama serve`)
+- Un backend LLM au choix (config.yaml → `llm.backend`) :
+  - `ollama` (défaut) : [Ollama](https://ollama.com) installé **et lancé**
+    (icône dans la barre d'état ou `ollama serve`)
+  - `groq` : clé API gratuite sur https://console.groq.com/, exportée dans
+    `GROQ_API_KEY` (voir plus bas)
 - ~4 Go d'espace disque (modèle e5-base ~1 Go + LLM ~2 Go + index)
 
 ### Étapes (Windows et Linux identiques)
@@ -45,13 +48,20 @@ python -m venv .venv
 # Linux   : source .venv/bin/activate
 pip install -r requirements.txt
 
-# 2. Modèle de langage local (gratuit)
+# 3. Backend LLM
+# Option A — Ollama (local, gratuit) :
 ollama pull qwen2.5:3b         # modèle par défaut (~2 Go)
 # alternatives : ollama pull qwen3:4b    (plus précis, très lent sur CPU)
 #                ollama pull qwen2.5:7b  (si machine plus forte)
-
-# 3. Lancer le serveur Ollama (si pas déjà fait)
 ollama serve                  # Windows : l'app Ollama le fait automatiquement
+
+# Option B — Groq (cloud, rapide, modèles plus gros) :
+#   1. Créer une clé sur https://console.groq.com/
+#   2. L'exporter SANS la committer :
+#      Windows : setx GROQ_API_KEY gsk_...   (puis rouvrir le terminal)
+#      Linux   : export GROQ_API_KEY=gsk_...
+#   3. Dans config.yaml : backend: groq et choisir groq_model
+#      (ex. llama-3.3-70b-versatile). Limites de débit du plan gratuit.
 
 # 4. Construire l'index vectoriel
 python scripts/build_index.py --rebuild
@@ -104,6 +114,7 @@ une source par réponse).
 
 ## Configuration
 
-Tout est dans `config.yaml` : modèle Ollama (`qwen2.5:3b` par défaut,
-`qwen3:4b` ou `qwen2.5:7b` possibles), température (0), top_k, seuil de similarité,
-chemins du corpus et de l'index.
+Tout est dans `config.yaml` : backend LLM (`ollama` ou `groq`), modèle
+(`qwen2.5:3b` par défaut en Ollama ; `llama-3.3-70b-versatile` par défaut
+en Groq — `qwen3:4b`, `qwen2.5:7b` possibles en Ollama), température (0),
+top_k, seuil de similarité, chemins du corpus et de l'index.

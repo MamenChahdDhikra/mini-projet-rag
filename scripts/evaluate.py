@@ -25,7 +25,7 @@ from rag.chunker import chunk_corpus  # noqa: F401  (utilisé par build_index)
 from rag.corpus import (REFUSAL_MESSAGE, is_refusal_message, load_config,
                         load_documents, load_questions)
 from rag.embeddings import Embedder
-from rag.llm import OllamaLLM
+from rag.llm import make_llm
 from rag.pipeline import answer_question
 from rag.vectorstore import VectorStore
 
@@ -92,8 +92,7 @@ def main():
                         cfg["embeddings"]["query_prefix"],
                         cfg["embeddings"]["passage_prefix"])
     store = VectorStore.load(cfg["vectorstore"]["persist_dir"])
-    llm = OllamaLLM(cfg["llm"]["model"], cfg["llm"]["host"],
-                    cfg["llm"]["temperature"])
+    llm = make_llm(cfg["llm"])
 
     questions = load_questions(cfg["corpus"]["questions_file"])
     extra_path = Path(__file__).resolve().parent.parent / "questions_extra.csv"

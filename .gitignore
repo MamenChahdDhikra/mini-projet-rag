@@ -4,3 +4,4 @@ __pycache__/
 vectorstore/faiss_index/
 *.egg-info/
 nul
+.env

@@ -1,5 +1,7 @@
-"""Client LLM local via Ollama (gratuit). Le modèle est configurable
-dans config.yaml. Température fixée à 0 pour des réponses déterministes."""
+"""Clients LLM : Ollama (local, gratuit) ou Groq (API cloud gratuite).
+Le backend et le modèle sont configurables dans config.yaml.
+Température fixée à 0 pour des réponses déterministes."""
+import os
 import re
 
 import httpx
@@ -90,3 +92,65 @@ class OllamaLLM:
         # Même température 0, mais sans le system prompt RAG : le LLM
         # répond avec ses connaissances générales (ou hallucine).
         return _clean(self._post([{"role": "user", "content": prompt}]))
+
+
+class GroqLLM:
+    """Backend Groq (API OpenAI-compatible, plan gratuit).
+
+    Nécessite la variable d'environnement GROQ_API_KEY — jamais de clé
+    dans le code ni dans config.yaml. Même interface que OllamaLLM.
+    """
+
+    def __init__(self, model="llama-3.3-70b-versatile", api_key=None,
+                 temperature=0.0):
+        from groq import Groq
+
+        key = api_key or os.environ.get("GROQ_API_KEY")
+        if not key:
+            raise RuntimeError(
+                "Backend groq sélectionné mais GROQ_API_KEY n'est pas "
+                "définie. Créez une clé sur https://console.groq.com/ "
+                "et exportez-la : export GROQ_API_KEY=gsk_... "
+                "(Windows : setx GROQ_API_KEY gsk_...)")
+        self.model = model
+        self.temperature = temperature
+        self.client = Groq(api_key=key)
+
+    def _chat(self, messages):
+        resp = self.client.chat.completions.create(
+            model=self.model,
+            messages=messages,
+            temperature=self.temperature,
+        )
+        return resp.choices[0].message.content
+
+    def chat(self, user_prompt, system=SYSTEM_PROMPT):
+        """Envoie un prompt et retourne le texte de la réponse."""
+        return _clean(self._chat([
+            {"role": "system", "content": system},
+            {"role": "user", "content": user_prompt},
+        ]))
+
+    def answer_llm_only(self, question):
+        """Réponse du LLM SEUL, sans contexte (pour la comparaison)."""
+        prompt = (
+            "Réponds à la question suivante de façon concise, en français.\n\n"
+            f"Question : {question}"
+        )
+        return _clean(self._chat([{"role": "user", "content": prompt}]))
+
+
+def make_llm(cfg):
+    """Construit le LLM selon cfg['backend'] : 'ollama' (défaut) ou 'groq'."""
+    backend = cfg.get("backend", "ollama")
+    temperature = cfg.get("temperature", 0.0)
+    if backend == "groq":
+        return GroqLLM(model=cfg.get("groq_model",
+                                    "llama-3.3-70b-versatile"),
+                       api_key=cfg.get("api_key"),
+                       temperature=temperature)
+    if backend != "ollama":
+        raise ValueError(f"Backend LLM inconnu : {backend!r}")
+    return OllamaLLM(cfg.get("model", "qwen2.5:3b"),
+                     cfg.get("host", "http://localhost:11434"),
+                     temperature)

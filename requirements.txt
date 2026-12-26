@@ -2,6 +2,8 @@
 # Versions fixées (pip freeze du 2026-12-26)
 # Backend LLM : Ollama (installation séparée, voir README)
 faiss-cpu==1.13.0
+groq==0.37.1
+httpx==0.28.1
 numpy==2.4.2
 ollama==0.4.7
 PyYAML==6.0.3

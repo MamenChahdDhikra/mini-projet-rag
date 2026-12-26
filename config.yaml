@@ -2,12 +2,17 @@
 # Modifiable selon la machine : si la RAM est faible, utiliser un modèle plus petit.
 
 llm:
-  # Backend : "ollama" (recommandé, gratuit, local)
+  # Backend : "ollama" (local, gratuit) ou "groq" (cloud, rapide,
+  # nécessite la variable d'environnement GROQ_API_KEY — voir README)
   backend: ollama
   # Modèle Ollama. Options : qwen2.5:3b (défaut, ~2 Go, rapide sur CPU),
   # qwen3:4b (~2,6 Go, plus précis mais ~3-4 min/question sur cette
   # machine — trop lent pour la démo), qwen2.5:7b (~4,7 Go, machine forte)
   model: qwen2.5:3b
+  # Modèle Groq (utilisé seulement si backend: groq). Options :
+  # llama-3.3-70b-versatile, openai/gpt-oss-120b, qwen/qwen3-32b...
+  # La clé ne va JAMAIS ici : variable d'environnement GROQ_API_KEY.
+  groq_model: llama-3.3-70b-versatile
   host: http://localhost:11434
   temperature: 0.0
   # Nombre de passages injectés dans le prompt

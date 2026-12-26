@@ -11,7 +11,7 @@ import streamlit as st
 from rag.chunker import chunk_corpus
 from rag.corpus import REFUSAL_MESSAGE, load_config, load_documents, load_questions
 from rag.embeddings import Embedder
-from rag.llm import OllamaLLM
+from rag.llm import make_llm
 from rag.pipeline import answer_question
 from rag.vectorstore import VectorStore
 
@@ -27,8 +27,7 @@ def get_components():
                         cfg["embeddings"]["query_prefix"],
                         cfg["embeddings"]["passage_prefix"])
     store = VectorStore.load(cfg["vectorstore"]["persist_dir"])
-    llm = OllamaLLM(cfg["llm"]["model"], cfg["llm"]["host"],
-                    cfg["llm"]["temperature"])
+    llm = make_llm(cfg["llm"])
     return cfg, embedder, store, llm
 
 
@@ -102,8 +101,11 @@ def main():
                 st.caption(p["texte"][:300] + ("…" if len(p["texte"]) > 300 else ""))
 
     st.divider()
+    model_label = (cfg["llm"].get("groq_model")
+                   if cfg["llm"].get("backend") == "groq"
+                   else cfg["llm"].get("model"))
     st.caption("Mini-projet RAG — corpus Université X. "
-               f"LLM : {cfg['llm']['model']} via Ollama, "
+               f"LLM : {model_label} via {cfg['llm'].get('backend', 'ollama')}, "
                f"embeddings : {cfg['embeddings']['model_name']}, "
                "index : FAISS.")
 
