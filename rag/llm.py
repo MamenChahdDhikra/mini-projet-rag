@@ -140,8 +140,64 @@ class GroqLLM:
         return _clean(self._chat([{"role": "user", "content": prompt}]))
 
 
+class GeminiLLM:
+    """Backend Google Gemini via l'endpoint compatible OpenAI
+    (pas de SDK supplémentaire : httpx suffit).
+
+    Nécessite la variable d'environnement GEMINI_API_KEY — jamais de clé
+    dans le code ni dans config.yaml. Même interface que OllamaLLM.
+    """
+
+    ENDPOINT = ("https://generativelanguage.googleapis.com"
+                "/v1beta/openai/chat/completions")
+
+    def __init__(self, model="gemini-2.5-flash", api_key=None,
+                 temperature=0.0):
+        key = api_key or os.environ.get("GEMINI_API_KEY")
+        if not key:
+            raise RuntimeError(
+                "Backend gemini sélectionné mais GEMINI_API_KEY n'est pas "
+                "définie. Créez une clé gratuite sur "
+                "https://aistudio.google.com/ et exportez-la : "
+                "export GEMINI_API_KEY=AIza... "
+                "(Windows : setx GEMINI_API_KEY AIza...)")
+        self.model = model
+        self.temperature = temperature
+        self.api_key = key
+
+    def _chat(self, messages):
+        resp = httpx.post(
+            self.ENDPOINT,
+            headers={"Authorization": f"Bearer {self.api_key}"},
+            json={
+                "model": self.model,
+                "messages": messages,
+                "temperature": self.temperature,
+            },
+            timeout=120,
+        )
+        resp.raise_for_status()
+        return resp.json()["choices"][0]["message"]["content"]
+
+    def chat(self, user_prompt, system=SYSTEM_PROMPT):
+        """Envoie un prompt et retourne le texte de la réponse."""
+        return _clean(self._chat([
+            {"role": "system", "content": system},
+            {"role": "user", "content": user_prompt},
+        ]))
+
+    def answer_llm_only(self, question):
+        """Réponse du LLM SEUL, sans contexte (pour la comparaison)."""
+        prompt = (
+            "Réponds à la question suivante de façon concise, en français.\n\n"
+            f"Question : {question}"
+        )
+        return _clean(self._chat([{"role": "user", "content": prompt}]))
+
+
 def make_llm(cfg):
-    """Construit le LLM selon cfg['backend'] : 'ollama' (défaut) ou 'groq'."""
+    """Construit le LLM selon cfg['backend'] : 'ollama' (défaut),
+    'groq' ou 'gemini'."""
     backend = cfg.get("backend", "ollama")
     temperature = cfg.get("temperature", 0.0)
     if backend == "groq":
@@ -149,6 +205,11 @@ def make_llm(cfg):
                                     "llama-3.3-70b-versatile"),
                        api_key=cfg.get("api_key"),
                        temperature=temperature)
+    if backend == "gemini":
+        return GeminiLLM(model=cfg.get("gemini_model",
+                                      "gemini-2.5-flash"),
+                         api_key=cfg.get("api_key"),
+                         temperature=temperature)
     if backend != "ollama":
         raise ValueError(f"Backend LLM inconnu : {backend!r}")
     return OllamaLLM(cfg.get("model", "qwen2.5:3b"),

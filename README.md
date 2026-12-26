@@ -33,8 +33,10 @@ config.yaml             tous les réglages (modèle LLM, seuils, chemins)
 - Un backend LLM au choix (config.yaml → `llm.backend`) :
   - `ollama` (défaut) : [Ollama](https://ollama.com) installé **et lancé**
     (icône dans la barre d'état ou `ollama serve`)
-  - `groq` : clé API gratuite sur https://console.groq.com/, exportée dans
-    `GROQ_API_KEY` (voir plus bas)
+  - `gemini` : clé API gratuite sur https://aistudio.google.com/
+    (variable `GEMINI_API_KEY`)
+  - `groq` : clé API gratuite sur https://console.groq.com/
+    (variable `GROQ_API_KEY`)
 - ~4 Go d'espace disque (modèle e5-base ~1 Go + LLM ~2 Go + index)
 
 ### Étapes (Windows et Linux identiques)
@@ -55,7 +57,15 @@ ollama pull qwen2.5:3b         # modèle par défaut (~2 Go)
 #                ollama pull qwen2.5:7b  (si machine plus forte)
 ollama serve                  # Windows : l'app Ollama le fait automatiquement
 
-# Option B — Groq (cloud, rapide, modèles plus gros) :
+# Option B — Gemini (cloud, gratuit, modèles récents) :
+#   1. Créer une clé sur https://aistudio.google.com/ (Get API key)
+#   2. L'exporter SANS la committer :
+#      Windows : setx GEMINI_API_KEY AIza...   (puis rouvrir le terminal)
+#      Linux   : export GEMINI_API_KEY=AIza...
+#   3. Dans config.yaml : backend: gemini et choisir gemini_model
+#      (gemini-2.5-flash par défaut, gemini-2.5-pro possible)
+
+# Option C — Groq (cloud, rapide, modèles plus gros) :
 #   1. Créer une clé sur https://console.groq.com/
 #   2. L'exporter SANS la committer :
 #      Windows : setx GROQ_API_KEY gsk_...   (puis rouvrir le terminal)
@@ -114,7 +124,7 @@ une source par réponse).
 
 ## Configuration
 
-Tout est dans `config.yaml` : backend LLM (`ollama` ou `groq`), modèle
-(`qwen2.5:3b` par défaut en Ollama ; `llama-3.3-70b-versatile` par défaut
-en Groq — `qwen3:4b`, `qwen2.5:7b` possibles en Ollama), température (0),
-top_k, seuil de similarité, chemins du corpus et de l'index.
+Tout est dans `config.yaml` : backend LLM (`ollama`, `groq` ou `gemini`),
+modèles (`qwen2.5:3b`, `groq_model`, `gemini_model` selon le backend),
+température (0), top_k, seuil de similarité, chemins du corpus et de
+l'index.

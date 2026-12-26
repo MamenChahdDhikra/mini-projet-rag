@@ -101,11 +101,10 @@ def main():
                 st.caption(p["texte"][:300] + ("…" if len(p["texte"]) > 300 else ""))
 
     st.divider()
-    model_label = (cfg["llm"].get("groq_model")
-                   if cfg["llm"].get("backend") == "groq"
-                   else cfg["llm"].get("model"))
+    backend = cfg["llm"].get("backend", "ollama")
+    model_label = cfg["llm"].get(f"{backend}_model", cfg["llm"].get("model"))
     st.caption("Mini-projet RAG — corpus Université X. "
-               f"LLM : {model_label} via {cfg['llm'].get('backend', 'ollama')}, "
+               f"LLM : {model_label} via {backend}, "
                f"embeddings : {cfg['embeddings']['model_name']}, "
                "index : FAISS.")
 
