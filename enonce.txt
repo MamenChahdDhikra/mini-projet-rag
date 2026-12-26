@@ -1,0 +1,92 @@
+                                        Mini-Projet Assistant documentaire
+
+Enoncé
+
+Vous devez construire un mini assistant qui répond à des questions sur un corpus de documents, en
+citant les passages (des documents) utilisés. L'assistant doit refuser de répondre lorsque
+l'information n'est pas présente dans le corpus.
+
+L'objectif n'est pas de créer un chatbot généraliste, mais de montrer qu'un LLM peut être rendu plus
+fiable lorsqu'il est contraint par des documents et des règles de citation. Voici la problématique :
+
+Une université fictive X souhaite proposer aux étudiants un assistant pour répondre aux questions
+fréquentes concernant les inscriptions, les examens, les bourses, l'accès aux ressources numériques,
+les stages, la bibliothèque et la vie étudiante.
+
+Vous disposez d'un corpus de documents officiels. Votre assistant devra donc répondre uniquement à
+partir de ce corpus.
+
+Données fournies
+
+Vous avez un dossier corpus_X qui contient :
+
+         Text
+         Corpus_X/
+         01_reglement_etudes.md
+         02_inscriptions.md
+         03_examens.md
+         04_bourses.md
+         05_acces_numerique.md
+         06_stages.md
+         07_bibliothèque.md
+         08_vie_etudiante.md
+         09_règlement_numérique_securite.md
+         10_notes de service
+         metadata.csv
+         questions_test.csv
+
+Le fichier metadata.csv contient pour chaque document :
+
+    - un identifiant
+    - un titre
+    - un type de document
+    - une date de publication
+    - une version
+    - une URL fictive
+    - le nom du fichier
+
+Le fichier questions_test.csv contient 15 questions de test, dont des questions standards, des
+questions nécessitant plus d'un document, des questions hors sujet.
+Travail demandé
+1. charger les documents du corpus et les découper en passages
+2. associer à chaque passage les métadonnées du document d'origine
+3. créer les embeddings des passages
+4. indexer les passages dans une base vectorielle
+5. construire un pipeline RAG
+6. générer une réponse à partir des passages récupérés.
+7. Afficher les sources utilisées
+8. gérer le cas où aucune information pertinente n'est trouvée.
+9. Comparer les résultats obtenus avec un LLM seul et avec votre système RAG.
+Réponse attendue
+Chaque réponse produite par votre assistant doit contenir :
+
+    - la réponse à la question
+    - les documents, passages source utilisés
+    - les extraits pertinents
+    - la mention « information non disponible » le cas échéant
+
+Exemple : question : est ce que je peux m'inscrire à l'université X en début octobre ?
+Réponse attendue : Non, l'inscription doit être effectuée avant le 15 septembre. Une demande de
+dérogation peut être déposée jusqu'au 30 septembre en cas de force majeure, de maladie ou de
+changement de situation familiale.
+Sources : 02_inscriptions.md, sections : « inscription administrative » et « dérogation »
+Pour une question hors sujet la réponse attendue est : information non disponible dans les
+documents fournis.
+Contraintes
+- Le système doit répondre uniquement à partir des documents fournis.
+- Le système ne doit pas inventer d'information absente du corpus
+- chaque réponse doit indiquer au moins une source (parmi les documents)
+- les questions hors sujet doivent recevoir un refus clair
+Outils conseillés
+- Python
+- LangChain ou LlamaIndex
+- OpenAI API ou Ollama ou Hugging Face
+- Chroma, Qdrant, FAISS
+- Streamlit ou Gradio ou Jupyternotebook
+Livrables
+- dépôt git contenant le code
+- fichier Readme.md expliquant comment lancer le projet
+- notebook ou application fonctionnelle
+- Rapport (3 à 10 pages)
+- une vidéo de démonstration.
+

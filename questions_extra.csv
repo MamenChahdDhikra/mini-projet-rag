@@ -1,0 +1,8 @@
+question_id,question,reponse_attendue,source_attendue,type
+E01,Quel est le tarif du restaurant universitaire ?,Le tarif etudiant est de 20 dinars.,DOC-008,reformulation
+E02,Combien de temps puis-je garder les livres empruntes a la bibliotheque ?,Les etudiants peuvent emprunter jusqu'a 3 documents pour une duree de 21 jours.,DOC-007,reformulation
+E03,Que risque-t-on si on partage son compte numerique avec un camarade ?,Le partage de compte est interdit et peut entrainer la suspension temporaire de l'acces.,DOC-005,reformulation
+E04,Quelle est la capitale de la France ?,Information non disponible dans les documents fournis.,,hors_sujet
+E05,Comment faire une pizza ?,Information non disponible dans les documents fournis.,,hors_sujet
+E06,La bibliotheque sera-t-elle ouverte le dimanche 4 octobre 2026 ?,Oui, elle est ouverte du dimanche au jeudi de 8h a 20h ; seule la journee du samedi 3 octobre est fermee.,DOC-010;DOC-007,multi-documents
+E07,Mon acces au portail a disparu, que faire ?,Contacter le support informatique ; le delai de retablissement est de 48 heures ouvrables.,DOC-005,reformulation

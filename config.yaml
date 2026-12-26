@@ -1,0 +1,35 @@
+# Configuration du mini-projet RAG
+# Modifiable selon la machine : si la RAM est faible, utiliser un modèle plus petit.
+
+llm:
+  # Backend : "ollama" (recommandé, gratuit, local)
+  backend: ollama
+  # Modèle Ollama. Options : qwen2.5:3b (léger, ~2 Go), qwen2.5:7b (~4,7 Go)
+  model: qwen2.5:3b
+  host: http://localhost:11434
+  temperature: 0.0
+  # Nombre de passages injectés dans le prompt
+  top_k: 5
+
+embeddings:
+  # intfloat/multilingual-e5-base avec préfixes "query:" / "passage:"
+  model_name: intfloat/multilingual-e5-base
+  # Préfixes officiels recommandés par le modèle E5
+  query_prefix: "query: "
+  passage_prefix: "passage: "
+
+retrieval:
+  # Seuil de similarité cosinus (embeddings normalisés -> IndexFlatIP).
+  # En dessous, le système refuse de répondre (couche 1 du refus).
+  # Calibré sur le corpus : questions pertinentes >= ~0.82,
+  # hors-sujet <= ~0.81. Le seuil bas laisse le LLM trancher
+  # (couche 2 du refus) pour les cas limites.
+  similarity_threshold: 0.80
+
+corpus:
+  documents_dir: corpus/documents
+  metadata_file: corpus/metadata.csv
+  questions_file: corpus/questions_test.csv
+
+vectorstore:
+  persist_dir: vectorstore/faiss_index
