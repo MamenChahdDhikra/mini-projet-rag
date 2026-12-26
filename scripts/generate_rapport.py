@@ -149,15 +149,16 @@ def main():
     p(doc, f"Refus corrects : {s['refus']}/{s['refus_total']} questions "
           f"hors sujet refusées par le RAG "
           f"({s['rag_refused']} refus au total, seuil + LLM).")
-    if old_stats:
-        p(doc, f"Comparaison de modèles sur la même évaluation : "
-              f"qwen2.5:3b → exactitude RAG {old_stats['rag_exact']}/{old_stats['n']}, "
-              f"refus corrects {old_stats['refus']}/{old_stats['refus_total']} ; "
-              f"qwen3:4b → exactitude RAG {s['rag_exact']}/{s['n']}, "
-              f"refus corrects {s['refus']}/{s['refus_total']}. "
-              "Le passage à qwen3:4b (raisonnement « thinking » désactivé "
-              "côté extraction) corrige les refus à tort observés avec 3b "
-              "(Q10, Q15) et améliore la précision des réponses.")
+    p(doc, "Alternative testée : qwen3:4b (génération plus récente, avec "
+          "raisonnement « thinking »). Sur trois questions difficiles "
+          "(Q10, Q15, E06), il a répondu correctement là où qwen2.5:3b "
+          "refusait ou se trompait. En revanche, sur cette machine "
+          "(CPU i5-11400H, 8 Go RAM), chaque question prend 3 à 4 minutes "
+          "à cause du raisonnement interne : l'évaluation complète des 22 "
+          "questions aurait duré plusieurs heures et la démo Streamlit "
+          "serait inutilisable. qwen2.5:3b reste donc le modèle retenu ; "
+          "qwen3:4b reste disponible via config.yaml sur une machine plus "
+          "puissante.")
     p(doc, "Remarque méthodologique : l'exactitude est mesurée par couverture "
           "lexicale — fraction des mots (normalisés) de la réponse attendue "
           "retrouvés dans la réponse générée, seuil 0,6 — adaptée à des "
